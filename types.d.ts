@@ -13,10 +13,12 @@ declare module 'motia' {
 
   interface Handlers {
     'UpdateTodo': ApiRouteHandler<{ title?: string; description?: string | unknown; completed?: boolean }, ApiResponse<200, { data: { id: string; title: string; description: string | unknown; completed: boolean; createdAt: string; updatedAt: string } }> | ApiResponse<404, { error: { code: string; message: string } }>, never>
+    'ProcessCleanup': EventHandler<{ todos: Array<{ id: string; title: string; updatedAt: string }>; triggeredAt: string }, never>
     'ListTodos': ApiRouteHandler<Record<string, unknown>, ApiResponse<200, { data: Array<{ id: string; title: string; description: string | unknown; completed: boolean; createdAt: string; updatedAt: string }>; meta: { total: number } }>, never>
     'GetTodo': ApiRouteHandler<Record<string, unknown>, ApiResponse<200, { data: { id: string; title: string; description: string | unknown; completed: boolean; createdAt: string; updatedAt: string } }> | ApiResponse<404, { error: { code: string; message: string } }>, never>
     'DeleteTodo': ApiRouteHandler<Record<string, unknown>, ApiResponse<204, {}> | ApiResponse<404, { error: { code: string; message: string } }>, never>
     'CreateTodo': ApiRouteHandler<{ title: string; description?: string }, ApiResponse<201, { data: { id: string; title: string; description: string | unknown; completed: boolean; createdAt: string; updatedAt: string } }> | ApiResponse<400, { error: { code: string; message: string } }>, never>
+    'CleanupOldTodos': CronHandler<{ topic: 'cleanup-todos'; data: { todos: Array<{ id: string; title: string; updatedAt: string }>; triggeredAt: string } }>
     'ProcessGreeting': EventHandler<{ timestamp: string; appName: string; greetingPrefix: string; requestId: string }, never>
     'HelloAPI': ApiRouteHandler<Record<string, unknown>, ApiResponse<200, { message: string; status: string; appName: string }>, { topic: 'process-greeting'; data: { timestamp: string; appName: string; greetingPrefix: string; requestId: string } }>
   }

@@ -8,7 +8,7 @@ import { EventHandler, ApiRouteHandler, ApiResponse, MotiaStream, CronHandler } 
 
 declare module 'motia' {
   interface FlowContextStateStreams {
-    
+    'todoUpdates': MotiaStream<{ id: string; title: string; description: string | unknown; completed: boolean; createdAt: string; updatedAt: string }>
   }
 
   interface Handlers {

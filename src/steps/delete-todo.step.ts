@@ -21,7 +21,7 @@ export const config: ApiRouteConfig = {
   },
 }
 
-export const handler: Handlers['DeleteTodo'] = async (req, { logger }) => {
+export const handler: Handlers['DeleteTodo'] = async (req, { logger, streams }) => {
   const { id } = req.pathParams
 
   logger.info('Deleting todo', { id })
@@ -47,7 +47,16 @@ export const handler: Handlers['DeleteTodo'] = async (req, { logger }) => {
     where: { id },
   })
 
-  logger.info('Todo deleted', { id })
+  // ストリームからTodoを削除（リアルタイム配信）
+  await streams.todoUpdates.delete('todos', id)
+
+  // 削除イベントを通知
+  await streams.todoUpdates.send(
+    { groupId: 'todos' },
+    { type: 'deleted', data: { id } }
+  )
+
+  logger.info('Todo deleted and streamed', { id })
 
   return {
     status: 204,

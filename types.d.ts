@@ -13,6 +13,7 @@ declare module 'motia' {
 
   interface Handlers {
     'UpdateTodo': ApiRouteHandler<{ title?: string; description?: string | unknown; completed?: boolean }, ApiResponse<200, { data: { id: string; title: string; description: string | unknown; completed: boolean; createdAt: string; updatedAt: string } }> | ApiResponse<404, { error: { code: string; message: string } }>, never>
+    'TodoStats': ApiRouteHandler<Record<string, unknown>, ApiResponse<200, { data: { total: number; completed: number; pending: number; completionRate: number; todayCompleted: number; streak: number } }>, never>
     'ProcessCleanup': EventHandler<{ todos: Array<{ id: string; title: string; updatedAt: string }>; triggeredAt: string }, never>
     'ListTodos': ApiRouteHandler<Record<string, unknown>, ApiResponse<200, { data: Array<{ id: string; title: string; description: string | unknown; completed: boolean; createdAt: string; updatedAt: string }>; meta: { total: number } }>, never>
     'GetTodo': ApiRouteHandler<Record<string, unknown>, ApiResponse<200, { data: { id: string; title: string; description: string | unknown; completed: boolean; createdAt: string; updatedAt: string } }> | ApiResponse<404, { error: { code: string; message: string } }>, never>

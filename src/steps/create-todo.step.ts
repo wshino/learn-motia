@@ -38,7 +38,7 @@ export const config: ApiRouteConfig = {
   },
 }
 
-export const handler: Handlers['CreateTodo'] = async (req, { logger }) => {
+export const handler: Handlers['CreateTodo'] = async (req, { logger, streams }) => {
   const { title, description } = req.body
 
   logger.info('Creating todo', { title })
@@ -51,19 +51,30 @@ export const handler: Handlers['CreateTodo'] = async (req, { logger }) => {
       },
     })
 
-    logger.info('Todo created', { id: todo.id })
+    const todoData = {
+      id: todo.id,
+      title: todo.title,
+      description: todo.description,
+      completed: todo.completed,
+      createdAt: todo.createdAt.toISOString(),
+      updatedAt: todo.updatedAt.toISOString(),
+    }
+
+    // ストリームにTodoを追加（リアルタイム配信）
+    await streams.todoUpdates.set('todos', todo.id, todoData)
+
+    // 作成イベントを通知
+    await streams.todoUpdates.send(
+      { groupId: 'todos' },
+      { type: 'created', data: todoData }
+    )
+
+    logger.info('Todo created and streamed', { id: todo.id })
 
     return {
       status: 201,
       body: {
-        data: {
-          id: todo.id,
-          title: todo.title,
-          description: todo.description,
-          completed: todo.completed,
-          createdAt: todo.createdAt.toISOString(),
-          updatedAt: todo.updatedAt.toISOString(),
-        },
+        data: todoData,
       },
     }
   } catch (error) {

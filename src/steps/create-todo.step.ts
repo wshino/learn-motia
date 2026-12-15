@@ -60,10 +60,8 @@ export const handler: Handlers['CreateTodo'] = async (req, { logger, streams }) 
       updatedAt: todo.updatedAt.toISOString(),
     }
 
-    // ストリームにTodoを追加（リアルタイム配信）
     await streams.todoUpdates.set('todos', todo.id, todoData)
 
-    // 作成イベントを通知
     await streams.todoUpdates.send(
       { groupId: 'todos' },
       { type: 'created', data: todoData }

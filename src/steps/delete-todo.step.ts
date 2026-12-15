@@ -47,10 +47,8 @@ export const handler: Handlers['DeleteTodo'] = async (req, { logger, streams }) 
     where: { id },
   })
 
-  // ストリームからTodoを削除（リアルタイム配信）
   await streams.todoUpdates.delete('todos', id)
 
-  // 削除イベントを通知
   await streams.todoUpdates.send(
     { groupId: 'todos' },
     { type: 'deleted', data: { id } }

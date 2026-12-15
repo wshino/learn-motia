@@ -25,8 +25,6 @@ export const handler: Handlers['ProcessGreeting'] = async (input, { logger, stat
   
   const greeting = `${greetingPrefix} ${appName}!`;
 
-  // Store result in state (demonstrates state usage)
-  // Note: The state.set method takes (groupId, key, value)
   await state.set('greetings', requestId, {
     greeting,
     processedAt: new Date().toISOString(),

@@ -34,7 +34,6 @@ export const handler: Handlers['ProcessCleanup'] = async (
   const deletedIds: string[] = []
   const failedIds: string[] = []
 
-  // 各Todoを削除
   for (const todo of todos) {
     try {
       await prisma.todo.delete({
@@ -42,7 +41,6 @@ export const handler: Handlers['ProcessCleanup'] = async (
       })
       deletedIds.push(todo.id)
 
-      // ストリームからも削除
       await streams.todoUpdates.delete('todos', todo.id)
 
       logger.info('Deleted old todo', { id: todo.id, title: todo.title })
@@ -52,7 +50,6 @@ export const handler: Handlers['ProcessCleanup'] = async (
     }
   }
 
-  // クリーンアップレポートを作成
   const report = {
     triggeredAt,
     completedAt: new Date().toISOString(),
@@ -63,10 +60,8 @@ export const handler: Handlers['ProcessCleanup'] = async (
     failedIds,
   }
 
-  // ステートにレポートを保存
   await state.set('cleanup', 'latest-report', report)
 
-  // ストリームで削除イベントを配信
   await streams.todoUpdates.send(
     { groupId: 'todos' },
     {

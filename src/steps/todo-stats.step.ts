@@ -27,7 +27,6 @@ export const config: ApiRouteConfig = {
 export const handler: Handlers['TodoStats'] = async (req, { logger, state }) => {
   logger.info('Fetching todo statistics')
 
-  // 全Todoを取得
   const todos = await prisma.todo.findMany()
 
   const total = todos.length
@@ -35,21 +34,18 @@ export const handler: Handlers['TodoStats'] = async (req, { logger, state }) => 
   const pending = total - completed
   const completionRate = total > 0 ? Math.round((completed / total) * 100) : 0
 
-  // 今日完了したTodo
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   const todayCompleted = todos.filter(
     (t) => t.completed && new Date(t.updatedAt) >= today
   ).length
 
-  // ストリークを計算（連続で完了した日数）
   const streakData = await state.get<{ streak: number; lastDate: string }>(
     'stats',
     'streak'
   )
   let streak = streakData?.streak || 0
 
-  // ストリークの更新ロジック
   if (todayCompleted > 0) {
     const lastDate = streakData?.lastDate
     const todayStr = today.toISOString().split('T')[0]
@@ -57,7 +53,6 @@ export const handler: Handlers['TodoStats'] = async (req, { logger, state }) => 
     if (!lastDate) {
       streak = 1
     } else if (lastDate === todayStr) {
-      // 今日すでにカウント済み
     } else {
       const yesterday = new Date(today)
       yesterday.setDate(yesterday.getDate() - 1)

@@ -1,20 +1,12 @@
 import type { ApiRouteConfig, Handlers } from 'motia'
 import { z } from 'zod'
 import { prisma } from '../lib/prisma'
+import { todoSchema, toTodoDto } from '../lib/todo-dto'
 
 const bodySchema = z.object({
   title: z.string().min(1).optional(),
   description: z.string().nullable().optional(),
   completed: z.boolean().optional(),
-})
-
-const todoResponseSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  description: z.string().nullable(),
-  completed: z.boolean(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
 })
 
 export const config: ApiRouteConfig = {
@@ -28,7 +20,7 @@ export const config: ApiRouteConfig = {
   bodySchema,
   responseSchema: {
     200: z.object({
-      data: todoResponseSchema,
+      data: todoSchema,
     }),
     404: z.object({
       error: z.object({
@@ -71,14 +63,7 @@ export const handler: Handlers['UpdateTodo'] = async (req, { logger, streams }) 
     },
   })
 
-  const todoData = {
-    id: todo.id,
-    title: todo.title,
-    description: todo.description,
-    completed: todo.completed,
-    createdAt: todo.createdAt.toISOString(),
-    updatedAt: todo.updatedAt.toISOString(),
-  }
+  const todoData = toTodoDto(todo)
 
   // ストリームを更新（リアルタイム配信）
   await streams.todoUpdates.set('todos', todo.id, todoData)

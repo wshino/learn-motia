@@ -1,0 +1,14 @@
+name: check-todo-schema
+
+on:
+  pull_request:
+
+jobs:
+  check-todo-schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun run check:todo-schema

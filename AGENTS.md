@@ -18,16 +18,16 @@ This is a **Motia** application - a framework for building event-driven, type-sa
 
 ```bash
 # Install dependencies
-npm install
+bun install
 
 # Start development server (with hot reload)
-npm run dev
+bun run dev
 
 # Start production server (without hot reload)
-npm run start
+bun run start
 
 # Generate TypeScript types from steps
-npx motia generate-types
+bun run generate-types
 ```
 
 ## 📚 Comprehensive Guides
@@ -107,63 +107,6 @@ Every step needs two exports:
 - `.cursor/rules/motia/event-steps.mdc` - Background tasks
 - `.cursor/rules/motia/cron-steps.mdc` - Scheduled tasks
 
-## Detailed Guides by Topic
-
-> **📖 Read the cursor rules for complete information**
-
-### Step Types
-- **API Steps** → Read `.cursor/rules/motia/api-steps.mdc`
-  - HTTP endpoints, schemas, middleware, emits
-  - Complete TypeScript and Python examples
-  - When to use emits vs direct processing
-
-- **Event Steps** → Read `.cursor/rules/motia/event-steps.mdc`
-  - Background processing, topic subscriptions
-  - Retry mechanisms, error handling
-  - Chaining events for complex workflows
-
-- **Cron Steps** → Read `.cursor/rules/motia/cron-steps.mdc`
-  - Scheduled tasks with cron expressions
-  - Idempotent execution patterns
-  - Integration with event emits
-
-### Architecture
-- **Project Structure** → Read `.cursor/architecture/architecture.mdc`
-  - File organization, naming conventions
-  - Domain-Driven Design patterns (services, repositories)
-  - Code style guidelines for TypeScript, JavaScript, Python
-
-- **Error Handling** → Read `.cursor/architecture/error-handling.mdc`
-  - ZodError middleware patterns
-  - Logging best practices
-  - HTTP status codes
-
-### Advanced Features
-- **State Management** → Read `.cursor/rules/motia/state-management.mdc`
-  - Caching strategies, TTL configuration
-  - When to use state vs database
-  - Complete API reference
-
-- **Middlewares** → Read `.cursor/rules/motia/middlewares.mdc`
-  - Authentication, validation, error handling
-  - Creating reusable middleware
-  - Middleware composition
-
-- **Real-time Streaming** → Read `.cursor/rules/motia/realtime-streaming.mdc`
-  - Server-Sent Events (SSE) patterns
-  - WebSocket support
-  - Client-side integration
-
-- **Virtual Steps** → Read `.cursor/rules/motia/virtual-steps.mdc`
-  - Visual flow connections in Workbench
-  - Documenting API chains
-  - Flow organization
-
-- **UI Steps** → Read `.cursor/rules/motia/ui-steps.mdc`
-  - Custom Workbench visualizations
-  - Available components (EventNode, ApiNode, etc.)
-  - Styling with Tailwind
-
 ## Workflow for AI Coding Assistants
 
 When working on Motia projects, follow this pattern:
@@ -185,19 +128,18 @@ When working on Motia projects, follow this pattern:
 
 4. **Generate types** after changes
    ```bash
-   npx motia generate-types
+   bun run generate-types
    ```
 
 5. **Test in Workbench** to verify connections
    ```bash
-   npx motia dev
+   bun run dev
    ```
 
 ## Critical Rules
 
-- **ALWAYS** ensure `package.json` has `"type": "module"` (read `motia-config.mdc` for details)
 - **ALWAYS** read `.cursor/rules/` guides before writing step code
-- **ALWAYS** run `npx motia generate-types` after modifying configs
+- **ALWAYS** run `bun run generate-types` after modifying configs
 - **ALWAYS** list emits in config before using them in handlers
 - **ALWAYS** follow naming conventions (`*.step.ts` or `*_step.py`)
 - **NEVER** use API steps for background work (use Event steps)

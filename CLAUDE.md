@@ -27,23 +27,6 @@ Read .cursor/rules/motia/api-steps.mdc and create an API endpoint
 for user registration following the patterns shown.
 ```
 
-## Available Guides (11 Comprehensive Files)
-
-All guides in `.cursor/rules/` with **TypeScript, JavaScript, and Python** examples:
-
-**Configuration** (`.cursor/rules/motia/`):
-- `motia-config.mdc` - Essential project setup, package.json requirements, plugin naming
-
-**Step Types** (`.cursor/rules/motia/`):
-- `api-steps.mdc`, `event-steps.mdc`, `cron-steps.mdc`
-
-**Features** (`.cursor/rules/motia/`):
-- `state-management.mdc`, `middlewares.mdc`, `realtime-streaming.mdc`
-- `virtual-steps.mdc`, `ui-steps.mdc`
-
-**Architecture** (`.cursor/architecture/`):
-- `architecture.mdc`, `error-handling.mdc`
-
 ## Quick Reference
 
 See `AGENTS.md` in this directory for a quick overview and links to specific guides.
@@ -53,9 +36,9 @@ See `AGENTS.md` in this directory for a quick overview and links to specific gui
 ## Key Commands
 
 ```bash
-npm run dev              # Start development server (with hot reload)
-npm run start            # Start production server (without hot reload)
-npx motia generate-types # Regenerate TypeScript types
+bun run dev              # Start development server (with hot reload)
+bun run start            # Start production server (without hot reload)
+bun run generate-types   # Regenerate TypeScript types
 ```
 
 ---

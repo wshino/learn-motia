@@ -42,7 +42,10 @@ export const handler: Handlers['CleanupOldTodos'] = async ({ logger, emit }) => 
   await emit({
     topic: 'cleanup-todos',
     data: {
-      todos: oldCompletedTodos,
+      todos: oldCompletedTodos.map((todo) => ({
+        ...todo,
+        updatedAt: todo.updatedAt.toISOString(),
+      })),
       triggeredAt: new Date().toISOString(),
     },
   })

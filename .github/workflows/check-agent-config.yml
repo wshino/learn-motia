@@ -11,4 +11,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+      - run: bun install --ignore-scripts
+      - run: bunx prisma generate
+      - run: bun run type-check
       - run: bun run check:agent-config

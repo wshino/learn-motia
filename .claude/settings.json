@@ -22,7 +22,8 @@
       "Grep",
       "WebSearch",
       "WebFetch",
-      "Bash(bun run generate-types)"
+      "Bash(bun run generate-types)",
+      "Bash(bun run type-check)"
     ],
     "ask": [
       "Bash(git push:*)",

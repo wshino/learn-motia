@@ -10,6 +10,7 @@
     "build": "motia build",
     "clean": "rm -rf dist node_modules python_modules .motia .mermaid",
     "check:agent-config": "bun scripts/check-agent-config.ts",
+    "type-check": "tsc --noEmit",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "db:studio": "prisma studio"

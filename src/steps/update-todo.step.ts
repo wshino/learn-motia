@@ -65,10 +65,8 @@ export const handler: Handlers['UpdateTodo'] = async (req, { logger, streams }) 
 
   const todoData = toTodoDto(todo)
 
-  // ストリームを更新（リアルタイム配信）
   await streams.todoUpdates.set('todos', todo.id, todoData)
 
-  // 更新イベントを通知
   await streams.todoUpdates.send(
     { groupId: 'todos' },
     { type: 'updated', data: todoData }

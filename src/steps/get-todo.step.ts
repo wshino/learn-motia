@@ -1,15 +1,7 @@
 import type { ApiRouteConfig, Handlers } from 'motia'
 import { z } from 'zod'
 import { prisma } from '../lib/prisma'
-
-const todoResponseSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  description: z.string().nullable(),
-  completed: z.boolean(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-})
+import { todoSchema, toTodoDto } from '../lib/todo-dto'
 
 export const config: ApiRouteConfig = {
   name: 'GetTodo',
@@ -21,7 +13,7 @@ export const config: ApiRouteConfig = {
   flows: ['todo-flow'],
   responseSchema: {
     200: z.object({
-      data: todoResponseSchema,
+      data: todoSchema,
     }),
     404: z.object({
       error: z.object({
@@ -59,14 +51,7 @@ export const handler: Handlers['GetTodo'] = async (req, { logger }) => {
   return {
     status: 200,
     body: {
-      data: {
-        id: todo.id,
-        title: todo.title,
-        description: todo.description,
-        completed: todo.completed,
-        createdAt: todo.createdAt.toISOString(),
-        updatedAt: todo.updatedAt.toISOString(),
-      },
+      data: toTodoDto(todo),
     },
   }
 }

@@ -12,6 +12,7 @@
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
+    "check:todo-schema": "bun scripts/check-todo-schema-single-source.ts",
     "lint:comments": "bun scripts/lint-no-restating-comments.ts"
   },
   "keywords": [

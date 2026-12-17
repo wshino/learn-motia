@@ -52,8 +52,7 @@ export const handler: Handlers['TodoStats'] = async (req, { logger, state }) => 
 
     if (!lastDate) {
       streak = 1
-    } else if (lastDate === todayStr) {
-    } else {
+    } else if (lastDate !== todayStr) {
       const yesterday = new Date(today)
       yesterday.setDate(yesterday.getDate() - 1)
       const yesterdayStr = yesterday.toISOString().split('T')[0]

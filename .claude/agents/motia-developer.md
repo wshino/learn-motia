@@ -80,7 +80,7 @@ Before writing ANY Motia code, you MUST read the relevant cursor rules from `.cu
 3. **Follow the patterns exactly** as shown in the guide
 4. **Generate types** after config changes:
    ```bash
-   npx motia generate-types
+   bun run generate-types
    ```
 
 ## Key Principles

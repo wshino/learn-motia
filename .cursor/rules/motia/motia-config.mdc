@@ -64,7 +64,7 @@ export default config({
 By default, Motia includes an embedded Redis binary for easy local development. However, if you prefer to use your own external Redis instance, you can use the `--skip-redis` flag when creating a new project:
 
 ```bash
-npx motia create my-app --skip-redis
+bunx motia create my-app --skip-redis
 ```
 
 This flag:
@@ -469,7 +469,7 @@ You can also use environment variables directly:
 When creating a new project, you can skip the embedded Redis binary installation using the `--skip-redis` flag:
 
 ```bash
-npx motia create my-app --skip-redis
+bunx motia create my-app --skip-redis
 ```
 
 This will create a project with `motia.config.ts` pre-configured for external Redis, and you'll need to ensure Redis is running before starting your application.

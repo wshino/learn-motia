@@ -1,10 +1,6 @@
 {
   "permissions": {
     "allow": [
-      "Bash(bun run lint)",
-      "Bash(bun run test:*)",
-      "Bash(bun run type-check)",
-      "Bash(bun run format)",
       "Bash(bun run build)",
       "Bash(bun run dev)",
       "Bash(bun run db:*)",
@@ -25,7 +21,9 @@
       "Glob",
       "Grep",
       "WebSearch",
-      "WebFetch"
+      "WebFetch",
+      "Bash(bun run generate-types)",
+      "Bash(bun run type-check)"
     ],
     "ask": [
       "Bash(git push:*)",
@@ -44,17 +42,6 @@
           {
             "type": "command",
             "command": "./.claude/hooks/session-start.sh"
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Write|Edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bun run format || true"
           }
         ]
       }

@@ -47,27 +47,22 @@ function checkBunRunCommands(file: string) {
 }
 
 const claudeDir = join(root, '.claude')
-if (existsSync(claudeDir)) {
-  for (const file of walk(claudeDir)) checkBunRunCommands(file)
-}
+const claudeFiles = existsSync(claudeDir) ? walk(claudeDir) : []
+for (const file of claudeFiles) checkBunRunCommands(file)
 
 if (existsSync(join(root, 'bun.lock'))) {
-  const docFiles = ['AGENTS.md', 'CLAUDE.md']
-    .map((name) => join(root, name))
-    .filter(existsSync)
-  if (existsSync(claudeDir)) {
-    docFiles.push(...walk(claudeDir).filter((f) => f.endsWith('.md')))
-  }
   const cursorDir = join(root, '.cursor')
-  if (existsSync(cursorDir)) {
-    docFiles.push(...walk(cursorDir).filter((f) => f.endsWith('.mdc')))
-  }
-  for (const file of docFiles) {
+  const agentFiles = [
+    ...['AGENTS.md', 'CLAUDE.md'].map((name) => join(root, name)).filter(existsSync),
+    ...claudeFiles,
+    ...(existsSync(cursorDir) ? walk(cursorDir) : []),
+  ]
+  for (const file of agentFiles) {
     const lines = readFileSync(file, 'utf8').split('\n')
     lines.forEach((line, index) => {
-      if (/\b(npm (install|run|ci|test)|npx )/.test(line)) {
+      if (/\b(npm|npx)\b/.test(line)) {
         findings.push(
-          `${rel(file)}:${index + 1}: agent doc uses npm/npx in a bun repo (bun.lock). Replace it with bun (bun install, bun run, bunx).`,
+          `${rel(file)}:${index + 1}: agent config uses npm/npx in a bun repo (bun.lock). Replace it with bun (bun install, bun run, bunx).`,
         )
       }
     })

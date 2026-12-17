@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import ts from 'typescript'
 
 const root = process.argv[2] ?? process.cwd()
 const srcRoot = join(root, 'src')
@@ -17,51 +18,37 @@ function walk(dir: string): string[] {
   return out
 }
 
-function extractComments(src: string): { line: number; text: string }[] {
+function extractComments(file: string, src: string): { line: number; text: string }[] {
+  const sf = ts.createSourceFile(
+    file,
+    src,
+    ts.ScriptTarget.Latest,
+    true,
+    file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  )
+  const seen = new Set<number>()
   const out: { line: number; text: string }[] = []
-  let i = 0
-  let line = 1
-  while (i < src.length) {
-    const c = src[i]
-    const n = src[i + 1]
-    if (c === '\n') {
-      line++
-      i++
-      continue
+
+  const add = (ranges: ts.CommentRange[] | undefined) => {
+    for (const range of ranges ?? []) {
+      if (seen.has(range.pos)) continue
+      seen.add(range.pos)
+      const raw = src.slice(range.pos, range.end)
+      const text =
+        range.kind === ts.SyntaxKind.SingleLineCommentTrivia
+          ? raw.slice(2).trim()
+          : raw.slice(2, -2).replace(/\n\s*\*?/g, ' ').trim()
+      out.push({ line: sf.getLineAndCharacterOfPosition(range.pos).line + 1, text })
     }
-    if (c === "'" || c === '"' || c === '`') {
-      const q = c
-      i++
-      while (i < src.length && src[i] !== q) {
-        if (src[i] === '\\') i++
-        if (src[i] === '\n') line++
-        i++
-      }
-      i++
-      continue
-    }
-    if (c === '/' && n === '/') {
-      i += 2
-      const start = i
-      while (i < src.length && src[i] !== '\n') i++
-      out.push({ line, text: src.slice(start, i).trim() })
-      continue
-    }
-    if (c === '/' && n === '*') {
-      const startLine = line
-      i += 2
-      const start = i
-      while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) {
-        if (src[i] === '\n') line++
-        i++
-      }
-      const text = src.slice(start, i).replace(/\n\s*\*?/g, ' ').trim()
-      out.push({ line: startLine, text })
-      i += 2
-      continue
-    }
-    i++
   }
+
+  const visit = (node: ts.Node) => {
+    add(ts.getLeadingCommentRanges(src, node.pos))
+    add(ts.getTrailingCommentRanges(src, node.end))
+    for (const child of node.getChildren(sf)) visit(child)
+  }
+  visit(sf)
+  add(ts.getLeadingCommentRanges(src, sf.end))
   return out
 }
 
@@ -69,7 +56,7 @@ const ALLOWED = /^(why:|TODO\b|FIXME\b|@ts-)/
 
 for (const file of walk(srcRoot)) {
   const rel = relative(root, file).split('\\').join('/')
-  for (const comment of extractComments(readFileSync(file, 'utf8'))) {
+  for (const comment of extractComments(file, readFileSync(file, 'utf8'))) {
     if (!ALLOWED.test(comment.text)) {
       findings.push({ file: rel, line: comment.line, text: comment.text })
     }
@@ -77,6 +64,7 @@ for (const file of walk(srcRoot)) {
 }
 
 if (findings.length > 0) {
+  findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)
   for (const f of findings) {
     console.error(
       `${f.file}:${f.line}: comment restates the code or carries no reason ("${f.text}"). Delete it; if it records a constraint code cannot express, write \`// why: <reason>\`.`,

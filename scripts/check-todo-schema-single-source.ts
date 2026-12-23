@@ -1,6 +1,5 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
-import ts from 'typescript'
+import { join } from 'node:path'
+import { lineOf, readTsSource, reportFindings, ts, walkTsFiles } from './lib/check-kit'
 
 const OWNER = 'src/lib/todo-dto.ts'
 const root = process.argv[2] ?? process.cwd()
@@ -9,16 +8,6 @@ const srcRoot = join(root, 'src')
 type Finding = { file: string; line: number; what: string }
 
 const findings: Finding[] = []
-
-function walk(dir: string): string[] {
-  const out: string[] = []
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry)
-    if (statSync(full).isDirectory()) out.push(...walk(full))
-    else if (/\.(ts|tsx)$/.test(entry)) out.push(full)
-  }
-  return out
-}
 
 const TODO_FIELDS: Record<string, string> = {
   id: 'z.string()',
@@ -71,28 +60,16 @@ function isIsoMapper(node: ts.Node, sf: ts.SourceFile): boolean {
   return fields.has('id') && iso(fields.get('createdAt')) && iso(fields.get('updatedAt'))
 }
 
-function lineOf(node: ts.Node, sf: ts.SourceFile): number {
-  return sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
-}
-
-for (const file of walk(srcRoot)) {
-  const rel = relative(root, file).split('\\').join('/')
+for (const file of walkTsFiles(srcRoot)) {
+  const { rel, sf } = readTsSource(root, file)
   if (rel === OWNER) continue
-  const text = readFileSync(file, 'utf8')
-  const sf = ts.createSourceFile(
-    file,
-    text,
-    ts.ScriptTarget.Latest,
-    true,
-    file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-  )
 
   const named = new Set<ts.Node>()
   const visit = (node: ts.Node) => {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
       if (node.name.text === 'todoSchema' || node.name.text === 'todoResponseSchema') {
         named.add(node)
-        findings.push({ file: rel, line: lineOf(node, sf), what: 'declares its own Todo schema' })
+        findings.push({ file: rel, line: lineOf(sf, node), what: 'declares its own Todo schema' })
       }
     }
     if (ts.isCallExpression(node) && isTodoShape(node, sf)) {
@@ -100,27 +77,27 @@ for (const file of walk(srcRoot)) {
       if (!isNamed) {
         findings.push({
           file: rel,
-          line: lineOf(node, sf),
+          line: lineOf(sf, node),
           what: 'declares the Todo field shape inline',
         })
       }
     }
     if (ts.isObjectLiteralExpression(node) && isIsoMapper(node, sf)) {
-      findings.push({ file: rel, line: lineOf(node, sf), what: 'maps a Todo record to its DTO by hand' })
+      findings.push({
+        file: rel,
+        line: lineOf(sf, node),
+        what: 'maps a Todo record to its DTO by hand',
+      })
     }
     ts.forEachChild(node, visit)
   }
   visit(sf)
 }
 
-if (findings.length > 0) {
-  findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)
-  for (const f of findings) {
-    console.error(
-      `${f.file}:${f.line}: ${f.what}. Import todoSchema and toTodoDto from ${OWNER} instead.`,
-    )
-  }
-  process.exit(1)
-}
-
-console.log(`OK: Todo schema and DTO mapping have one owner (${OWNER})`)
+findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)
+reportFindings(
+  findings.map(
+    (f) => `${f.file}:${f.line}: ${f.what}. Import todoSchema and toTodoDto from ${OWNER} instead.`,
+  ),
+  `OK: Todo schema and DTO mapping have one owner (${OWNER})`,
+)

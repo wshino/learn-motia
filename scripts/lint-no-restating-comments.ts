@@ -1,6 +1,6 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
-import ts from 'typescript'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { parseTsSource, relPath, reportFindings, ts, walkTsFiles } from './lib/check-kit'
 
 const root = process.argv[2] ?? process.cwd()
 const srcRoot = join(root, 'src')
@@ -8,24 +8,8 @@ const srcRoot = join(root, 'src')
 type Finding = { file: string; line: number; text: string }
 const findings: Finding[] = []
 
-function walk(dir: string): string[] {
-  const out: string[] = []
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry)
-    if (statSync(full).isDirectory()) out.push(...walk(full))
-    else if (/\.(ts|tsx)$/.test(entry)) out.push(full)
-  }
-  return out
-}
-
 function extractComments(file: string, src: string): { line: number; text: string }[] {
-  const sf = ts.createSourceFile(
-    file,
-    src,
-    ts.ScriptTarget.Latest,
-    true,
-    file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-  )
+  const sf = parseTsSource(file, src)
   const seen = new Set<number>()
   const out: { line: number; text: string }[] = []
 
@@ -54,8 +38,8 @@ function extractComments(file: string, src: string): { line: number; text: strin
 
 const ALLOWED = /^(why:|TODO\b|FIXME\b|@ts-)/
 
-for (const file of walk(srcRoot)) {
-  const rel = relative(root, file).split('\\').join('/')
+for (const file of walkTsFiles(srcRoot)) {
+  const rel = relPath(root, file)
   for (const comment of extractComments(file, readFileSync(file, 'utf8'))) {
     if (!ALLOWED.test(comment.text)) {
       findings.push({ file: rel, line: comment.line, text: comment.text })
@@ -63,14 +47,11 @@ for (const file of walk(srcRoot)) {
   }
 }
 
-if (findings.length > 0) {
-  findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)
-  for (const f of findings) {
-    console.error(
+findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)
+reportFindings(
+  findings.map(
+    (f) =>
       `${f.file}:${f.line}: comment restates the code or carries no reason ("${f.text}"). Delete it; if it records a constraint code cannot express, write \`// why: <reason>\`.`,
-    )
-  }
-  process.exit(1)
-}
-
-console.log('OK: no restating comments in src/')
+  ),
+  'OK: no restating comments in src/',
+)

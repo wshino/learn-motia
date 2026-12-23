@@ -15,7 +15,8 @@
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
     "check:todo-schema": "bun scripts/check-todo-schema-single-source.ts",
-    "lint:comments": "bun scripts/lint-no-restating-comments.ts"
+    "lint:comments": "bun scripts/lint-no-restating-comments.ts",
+    "check:script-kit": "bun scripts/check-script-kit.ts"
   },
   "keywords": [
     "motia"

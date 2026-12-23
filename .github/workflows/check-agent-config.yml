@@ -18,3 +18,4 @@ jobs:
       - run: bunx prisma generate
       - run: bun run type-check
       - run: bun run check:agent-config
+      - run: bun run check:script-kit

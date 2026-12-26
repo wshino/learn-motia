@@ -7,12 +7,10 @@ Motia lets you build APIs, background jobs, workflows, and event-driven systems 
 ## Quick Start
 
 ```bash
+bun install
+
 # Start the development server
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
+bun run dev
 ```
 
 This starts the Motia runtime and **Workbench**. Workbench is a tool for visualizing and debugging your workflows. By default, it's available at [`http://localhost:3000`](http://localhost:3000).

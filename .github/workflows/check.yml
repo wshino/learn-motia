@@ -1,4 +1,4 @@
-name: check-agent-config
+name: check
 
 on:
   pull_request:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  check-agent-config:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,6 +16,4 @@ jobs:
           bun-version: latest
       - run: bun install --ignore-scripts
       - run: bunx prisma generate
-      - run: bun run type-check
-      - run: bun run check:agent-config
-      - run: bun run check:script-kit
+      - run: bun run check

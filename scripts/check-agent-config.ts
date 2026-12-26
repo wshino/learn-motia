@@ -29,6 +29,17 @@ function rel(file: string): string {
   return relative(root, file).split('\\').join('/')
 }
 
+const claudeDir = join(root, '.claude')
+const cursorDir = join(root, '.cursor')
+const rootDocs = readdirSync(root)
+  .filter((entry) => entry.endsWith('.md'))
+  .map((entry) => join(root, entry))
+const docFiles = [
+  ...rootDocs,
+  ...(existsSync(claudeDir) ? walk(claudeDir) : []),
+  ...(existsSync(cursorDir) ? walk(cursorDir) : []),
+]
+
 function checkBunRunCommands(file: string) {
   const lines = readFileSync(file, 'utf8').split('\n')
   lines.forEach((line, index) => {
@@ -46,23 +57,15 @@ function checkBunRunCommands(file: string) {
   })
 }
 
-const claudeDir = join(root, '.claude')
-const claudeFiles = existsSync(claudeDir) ? walk(claudeDir) : []
-for (const file of claudeFiles) checkBunRunCommands(file)
+for (const file of docFiles) checkBunRunCommands(file)
 
 if (existsSync(join(root, 'bun.lock'))) {
-  const cursorDir = join(root, '.cursor')
-  const agentFiles = [
-    ...['AGENTS.md', 'CLAUDE.md'].map((name) => join(root, name)).filter(existsSync),
-    ...claudeFiles,
-    ...(existsSync(cursorDir) ? walk(cursorDir) : []),
-  ]
-  for (const file of agentFiles) {
+  for (const file of docFiles) {
     const lines = readFileSync(file, 'utf8').split('\n')
     lines.forEach((line, index) => {
-      if (/\b(npm|npx)\b/.test(line)) {
+      if (/\b(npm|npx|yarn|pnpm)\b/.test(line)) {
         findings.push(
-          `${rel(file)}:${index + 1}: agent config uses npm/npx in a bun repo (bun.lock). Replace it with bun (bun install, bun run, bunx).`,
+          `${rel(file)}:${index + 1}: doc uses npm/npx/yarn/pnpm in a bun repo (bun.lock). Replace it with bun (bun install, bun run, bunx).`,
         )
       }
     })
@@ -74,4 +77,4 @@ if (findings.length > 0) {
   process.exit(1)
 }
 
-console.log('OK: agent config and commands match package.json and bun.lock')
+console.log('OK: agent config and docs match package.json and bun.lock')

@@ -1,0 +1,45 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
+import ts from 'typescript'
+
+export { ts }
+
+export function walkTsFiles(dir: string): string[] {
+  const out: string[] = []
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry)
+    if (statSync(full).isDirectory()) out.push(...walkTsFiles(full))
+    else if (/\.(ts|tsx)$/.test(entry)) out.push(full)
+  }
+  return out
+}
+
+export function relPath(root: string, file: string): string {
+  return relative(root, file).split('\\').join('/')
+}
+
+export function parseTsSource(file: string, text: string): ts.SourceFile {
+  return ts.createSourceFile(
+    file,
+    text,
+    ts.ScriptTarget.Latest,
+    true,
+    file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+  )
+}
+
+export function readTsSource(root: string, file: string): { rel: string; sf: ts.SourceFile } {
+  return { rel: relPath(root, file), sf: parseTsSource(file, readFileSync(file, 'utf8')) }
+}
+
+export function lineOf(sf: ts.SourceFile, node: ts.Node): number {
+  return sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
+}
+
+export function reportFindings(findings: string[], okMessage: string): void {
+  if (findings.length > 0) {
+    for (const finding of findings) console.error(finding)
+    process.exit(1)
+  }
+  console.log(okMessage)
+}

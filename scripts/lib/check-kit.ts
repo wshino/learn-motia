@@ -4,14 +4,18 @@ import ts from 'typescript'
 
 export { ts }
 
-export function walkTsFiles(dir: string): string[] {
+export function walkFiles(dir: string): string[] {
   const out: string[] = []
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry)
-    if (statSync(full).isDirectory()) out.push(...walkTsFiles(full))
-    else if (/\.(ts|tsx)$/.test(entry)) out.push(full)
+    if (statSync(full).isDirectory()) out.push(...walkFiles(full))
+    else out.push(full)
   }
   return out
+}
+
+export function walkTsFiles(dir: string): string[] {
+  return walkFiles(dir).filter((file) => /\.(ts|tsx)$/.test(file))
 }
 
 export function relPath(root: string, file: string): string {

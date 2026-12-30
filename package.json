@@ -18,7 +18,8 @@
     "lint:comments": "bun scripts/lint-no-restating-comments.ts",
     "check:script-kit": "bun scripts/check-script-kit.ts",
     "check:workflows": "bun scripts/check-workflows.ts",
-    "check": "bun run type-check && bun run check:agent-config && bun run check:todo-schema && bun run lint:comments && bun run check:workflows && bun run check:script-kit"
+    "check:tests": "bun test tests",
+    "check": "bun run type-check && bun run check:agent-config && bun run check:todo-schema && bun run lint:comments && bun run check:workflows && bun run check:script-kit && bun run check:tests"
   },
   "keywords": [
     "motia"

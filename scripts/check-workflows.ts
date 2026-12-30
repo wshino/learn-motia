@@ -1,13 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
+import { relPath, reportFindings } from './lib/check-kit'
 
 const root = process.argv[2] ?? process.cwd()
 const workflowsDir = join(root, '.github', 'workflows')
 const findings: string[] = []
-
-function rel(file: string): string {
-  return relative(root, file).split('\\').join('/')
-}
 
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
   scripts?: Record<string, string>
@@ -46,7 +43,7 @@ for (const file of files) {
 
   if (!/^permissions:\s*$\n(?:[ \t]+[^\n]*\n)*?[ \t]+contents:\s*read\s*$/m.test(text)) {
     findings.push(
-      `${rel(file)}: missing top-level "permissions: contents: read". Add it so the workflow token is read-only.`,
+      `${relPath(root, file)}: missing top-level "permissions: contents: read". Add it so the workflow token is read-only.`,
     )
   }
 
@@ -57,7 +54,7 @@ for (const file of files) {
     )
     if (installIndex === -1 || installIndex > firstBunRun) {
       findings.push(
-        `${rel(file)}: runs "bun run" without an earlier "bun install --ignore-scripts" step. Add it before the first bun run step.`,
+        `${relPath(root, file)}: runs "bun run" without an earlier "bun install --ignore-scripts" step. Add it before the first bun run step.`,
       )
     }
     if (lines.some((line) => /^\s*-\s+run:\s*bun run check\s*$/.test(line))) runsCheck = true
@@ -70,9 +67,4 @@ if (files.length > 0 && !runsCheck) {
   )
 }
 
-if (findings.length > 0) {
-  for (const finding of findings) console.error(finding)
-  process.exit(1)
-}
-
-console.log('OK: workflows are read-only, install dependencies, and run every check script')
+reportFindings(findings, 'OK: workflows are read-only, install dependencies, and run every check script')

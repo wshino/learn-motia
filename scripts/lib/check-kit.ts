@@ -4,14 +4,18 @@ import ts from 'typescript'
 
 export { ts }
 
-export function walkTsFiles(dir: string): string[] {
+export function walkFiles(dir: string): string[] {
   const out: string[] = []
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry)
-    if (statSync(full).isDirectory()) out.push(...walkTsFiles(full))
-    else if (/\.(ts|tsx)$/.test(entry)) out.push(full)
+    if (statSync(full).isDirectory()) out.push(...walkFiles(full))
+    else out.push(full)
   }
   return out
+}
+
+export function walkTsFiles(dir: string): string[] {
+  return walkFiles(dir).filter((file) => /\.(ts|tsx)$/.test(file))
 }
 
 export function relPath(root: string, file: string): string {
@@ -30,6 +34,20 @@ export function parseTsSource(file: string, text: string): ts.SourceFile {
 
 export function readTsSource(root: string, file: string): { rel: string; sf: ts.SourceFile } {
   return { rel: relPath(root, file), sf: parseTsSource(file, readFileSync(file, 'utf8')) }
+}
+
+export function someNode(sf: ts.SourceFile, predicate: (node: ts.Node) => boolean): boolean {
+  let found = false
+  const visit = (node: ts.Node) => {
+    if (found) return
+    if (predicate(node)) {
+      found = true
+      return
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return found
 }
 
 export function lineOf(sf: ts.SourceFile, node: ts.Node): number {

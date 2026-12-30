@@ -1,5 +1,6 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { relPath, reportFindings, walkFiles } from './lib/check-kit'
 
 const root = process.argv[2] ?? process.cwd()
 const findings: string[] = []
@@ -15,20 +16,6 @@ if (pkg.type !== 'module') {
   findings.push('package.json: missing "type": "module". Add it; Motia requires ESM.')
 }
 
-function walk(dir: string): string[] {
-  const out: string[] = []
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry)
-    if (statSync(full).isDirectory()) out.push(...walk(full))
-    else out.push(full)
-  }
-  return out
-}
-
-function rel(file: string): string {
-  return relative(root, file).split('\\').join('/')
-}
-
 const claudeDir = join(root, '.claude')
 const cursorDir = join(root, '.cursor')
 const rootDocs = readdirSync(root)
@@ -36,8 +23,8 @@ const rootDocs = readdirSync(root)
   .map((entry) => join(root, entry))
 const docFiles = [
   ...rootDocs,
-  ...(existsSync(claudeDir) ? walk(claudeDir) : []),
-  ...(existsSync(cursorDir) ? walk(cursorDir) : []),
+  ...(existsSync(claudeDir) ? walkFiles(claudeDir) : []),
+  ...(existsSync(cursorDir) ? walkFiles(cursorDir) : []),
 ]
 
 function checkBunRunCommands(file: string) {
@@ -50,7 +37,7 @@ function checkBunRunCommands(file: string) {
         : scripts.includes(name)
       if (!ok) {
         findings.push(
-          `${rel(file)}:${index + 1}: "bun run ${name}" is not a script in package.json. Use an existing script or add it to package.json.`,
+          `${relPath(root, file)}:${index + 1}: "bun run ${name}" is not a script in package.json. Use an existing script or add it to package.json.`,
         )
       }
     }
@@ -65,16 +52,11 @@ if (existsSync(join(root, 'bun.lock'))) {
     lines.forEach((line, index) => {
       if (/\b(npm|npx|yarn|pnpm)\b/.test(line)) {
         findings.push(
-          `${rel(file)}:${index + 1}: doc uses npm/npx/yarn/pnpm in a bun repo (bun.lock). Replace it with bun (bun install, bun run, bunx).`,
+          `${relPath(root, file)}:${index + 1}: doc uses npm/npx/yarn/pnpm in a bun repo (bun.lock). Replace it with bun (bun install, bun run, bunx).`,
         )
       }
     })
   }
 }
 
-if (findings.length > 0) {
-  for (const finding of findings) console.error(finding)
-  process.exit(1)
-}
-
-console.log('OK: agent config and docs match package.json and bun.lock')
+reportFindings(findings, 'OK: agent config and docs match package.json and bun.lock')

@@ -36,6 +36,20 @@ export function readTsSource(root: string, file: string): { rel: string; sf: ts.
   return { rel: relPath(root, file), sf: parseTsSource(file, readFileSync(file, 'utf8')) }
 }
 
+export function someNode(sf: ts.SourceFile, predicate: (node: ts.Node) => boolean): boolean {
+  let found = false
+  const visit = (node: ts.Node) => {
+    if (found) return
+    if (predicate(node)) {
+      found = true
+      return
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return found
+}
+
 export function lineOf(sf: ts.SourceFile, node: ts.Node): number {
   return sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
 }

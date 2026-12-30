@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parseTsSource, relPath, reportFindings, ts, walkTsFiles } from './lib/check-kit'
+import { parseTsSource, relPath, reportFindings, someNode, ts, walkTsFiles } from './lib/check-kit'
 
 const root = process.argv[2] ?? process.cwd()
 const scriptsRoot = join(root, 'scripts')
@@ -16,51 +16,38 @@ const OWN_HELPER_REPLACEMENTS: Record<string, string> = {
 }
 
 function importFromKit(sf: ts.SourceFile): { importsTs: boolean; importsParser: boolean } {
-  let importsTs = false
-  let importsParser = false
-  const visit = (node: ts.Node) => {
-    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-      const spec = node.moduleSpecifier.text
-      if (spec === 'typescript') importsTs = true
-      if (spec === './lib/check-kit' && node.importClause?.namedBindings) {
-        if (ts.isNamedImports(node.importClause.namedBindings)) {
-          importsParser = node.importClause.namedBindings.elements.some(
-            (element) =>
-              element.name.text === 'parseTsSource' || element.name.text === 'readTsSource',
-          )
-        }
-      }
+  const importsTs = someNode(
+    sf,
+    (node) =>
+      ts.isImportDeclaration(node) &&
+      ts.isStringLiteral(node.moduleSpecifier) &&
+      node.moduleSpecifier.text === 'typescript',
+  )
+  const importsParser = someNode(sf, (node) => {
+    if (!ts.isImportDeclaration(node) || !ts.isStringLiteral(node.moduleSpecifier)) return false
+    if (node.moduleSpecifier.text !== './lib/check-kit' || !node.importClause?.namedBindings) {
+      return false
     }
-    ts.forEachChild(node, visit)
-  }
-  visit(sf)
+    if (!ts.isNamedImports(node.importClause.namedBindings)) return false
+    return node.importClause.namedBindings.elements.some(
+      (element) => element.name.text === 'parseTsSource' || element.name.text === 'readTsSource',
+    )
+  })
   return { importsTs, importsParser }
 }
 
 function hasCreateSourceFileCall(sf: ts.SourceFile): boolean {
-  let found = false
-  const visit = (node: ts.Node) => {
-    if (
+  return someNode(
+    sf,
+    (node) =>
       ts.isCallExpression(node) &&
       ts.isPropertyAccessExpression(node.expression) &&
-      node.expression.name.text === 'createSourceFile'
-    ) {
-      found = true
-    }
-    ts.forEachChild(node, visit)
-  }
-  visit(sf)
-  return found
+      node.expression.name.text === 'createSourceFile',
+  )
 }
 
 function hasStringLiteral(sf: ts.SourceFile, value: string): boolean {
-  let found = false
-  const visit = (node: ts.Node) => {
-    if (ts.isStringLiteral(node) && node.text === value) found = true
-    ts.forEachChild(node, visit)
-  }
-  visit(sf)
-  return found
+  return someNode(sf, (node) => ts.isStringLiteral(node) && node.text === value)
 }
 
 function localHelperNames(sf: ts.SourceFile): string[] {
@@ -86,41 +73,28 @@ function localHelperNames(sf: ts.SourceFile): string[] {
 }
 
 function importsRelativePath(sf: ts.SourceFile): boolean {
-  let found = false
-  const visit = (node: ts.Node) => {
-    if (
-      ts.isImportDeclaration(node) &&
-      ts.isStringLiteral(node.moduleSpecifier) &&
-      node.moduleSpecifier.text === 'node:path' &&
-      node.importClause?.namedBindings &&
-      ts.isNamedImports(node.importClause.namedBindings)
-    ) {
-      if (node.importClause.namedBindings.elements.some((el) => el.name.text === 'relative')) {
-        found = true
-      }
-    }
-    ts.forEachChild(node, visit)
-  }
-  visit(sf)
-  return found
+  return someNode(sf, (node) => {
+    if (!ts.isImportDeclaration(node) || !ts.isStringLiteral(node.moduleSpecifier)) return false
+    if (node.moduleSpecifier.text !== 'node:path') return false
+    const bindings = node.importClause?.namedBindings
+    return (
+      bindings !== undefined &&
+      ts.isNamedImports(bindings) &&
+      bindings.elements.some((el) => el.name.text === 'relative')
+    )
+  })
 }
 
 function callsProcessExit(sf: ts.SourceFile): boolean {
-  let found = false
-  const visit = (node: ts.Node) => {
-    if (
+  return someNode(
+    sf,
+    (node) =>
       ts.isCallExpression(node) &&
       ts.isPropertyAccessExpression(node.expression) &&
       ts.isIdentifier(node.expression.expression) &&
       node.expression.expression.text === 'process' &&
-      node.expression.name.text === 'exit'
-    ) {
-      found = true
-    }
-    ts.forEachChild(node, visit)
-  }
-  visit(sf)
-  return found
+      node.expression.name.text === 'exit',
+  )
 }
 
 for (const file of walkTsFiles(scriptsRoot)) {
